@@ -81,6 +81,8 @@ Most keybindings will grab the keyboard while <kbd>Super</kbd> is held down, onl
 
 All PaperWM keybinds can be changed (and disabled) via PaperWM extension settings, which can be accessed through [`Extensions`](https://apps.gnome.org/Extensions/) ⟶ `PaperWM` ⟶ `Settings`.
 
+Press <kbd>Super</kbd><kbd>Shift</kbd><kbd>P</kbd> to open the command palette. Start typing to fuzzy-search all PaperWM actions, use <kbd>↑</kbd>/<kbd>↓</kbd> or <kbd>Tab</kbd> to select one, and press <kbd>Enter</kbd> to run it.
+
 Window management and navigation is based around the three following concepts.
 
 ### Scrollable window tiling ###

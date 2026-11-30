@@ -96,6 +96,7 @@ class ActionDispatcher {
 
         this._noModsTimeoutId = null;
         this._doActionTimeout = null;
+        this._keepOpen = false;
     }
 
     /**
@@ -148,6 +149,16 @@ class ActionDispatcher {
         }
 
         return true;
+    }
+
+    showAction(action) {
+        this._modifierMask = 0;
+        this._keepOpen = Boolean(action.options.keepNavigatorOpen);
+        this.navigator = getNavigator();
+        Topbar.fixTopBar();
+        this._doAction(action.id, action);
+        if (!action.options.keepNavigatorOpen)
+            this._resetNoModsTimeout();
     }
 
     _resetNoModsTimeout() {
@@ -203,9 +214,13 @@ class ActionDispatcher {
             let [, , mods] = global.get_pointer();
             let state = mods & this._modifierMask;
 
-            if (state === 0)
-                this._finish(event.get_time());
-        } else {
+            if (state === 0) {
+                if (this._keepOpen)
+                    this._modifierMask = 0;
+                else
+                    this._finish(event.get_time());
+            }
+        } else if (!this._keepOpen) {
             this._resetNoModsTimeout();
         }
 
@@ -213,8 +228,8 @@ class ActionDispatcher {
         return Clutter.EVENT_STOP;
     }
 
-    _doAction(mutterActionId) {
-        let action = Keybindings.byId(mutterActionId);
+    _doAction(mutterActionId, directAction = null) {
+        let action = directAction ?? Keybindings.byId(mutterActionId);
         let space = Tiling.spaces.selectedSpace;
         let metaWindow = space.selectedWindow;
         const nav = getNavigator();
@@ -545,4 +560,8 @@ export function dismissDispatcher(mode) {
 export function preview_navigate(meta_window, space, { _display, _screen, binding }) {
     let tabPopup = getActionDispatcher(DispatcherMode.KEYBOARD);
     tabPopup.show(binding.is_reversed(), binding.get_name(), binding.get_mask());
+}
+
+export function preview_navigate_action(action) {
+    getActionDispatcher(DispatcherMode.KEYBOARD).showAction(action);
 }

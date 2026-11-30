@@ -7,7 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
     Settings, Utils, Tiling, Navigator,
-    App, Scratch, LiveAltTab, Topbar
+    App, Scratch, LiveAltTab, Topbar, CommandPalette
 } from './imports.js';
 
 const Seat = Clutter.get_default_backend().get_default_seat();
@@ -62,6 +62,7 @@ export function enable(extension) {
 }
 
 export function disable() {
+    CommandPalette.setCommandSource(null);
     disableChords();
     disableReservedPrefixes();
     signals.destroy();
@@ -293,7 +294,7 @@ function lowerKeysym(keysym) {
     return Clutter.unicode_to_keysym(lower.codePointAt(0));
 }
 
-function activateChordAction(action, keystr) {
+function activateChordAction(action, keystr, directNavigator = false) {
     const space = Tiling.spaces.selectedSpace;
     const metaWindow = display.focus_window;
     if (!metaWindow && (action.options.mutterFlags & Meta.KeyBindingFlags.PER_WINDOW))
@@ -305,7 +306,10 @@ function activateChordAction(action, keystr) {
         is_reversed: () => Boolean(action.options.mutterFlags & Meta.KeyBindingFlags.IS_REVERSED),
     };
     if (action.options.opensNavigator) {
-        Navigator.preview_navigate(metaWindow, space, { binding });
+        if (directNavigator)
+            Navigator.preview_navigate_action(action);
+        else
+            Navigator.preview_navigate(metaWindow, space, { binding });
     } else {
         action.handler(metaWindow, space, { display, binding });
     }
@@ -413,11 +417,11 @@ export function registerPaperAction(actionName, handler, flags) {
         { settings: keybindSettings, mutterFlags: flags, activeInNavigator: true });
 }
 
-export function registerNavigatorAction(name, handler) {
+export function registerNavigatorAction(name, handler, options = {}) {
     registerAction(
         name,
         handler,
-        { settings: keybindSettings, opensNavigator: true });
+        Object.assign({ settings: keybindSettings, opensNavigator: true }, options));
 }
 
 export function registerMinimapAction(name, handler) {
@@ -443,6 +447,9 @@ export function setupActions(settings) {
     keycomboMap = {}; // keycombo   -> action
 
     /* Initialize keybindings */
+    registerAction('open-command-palette', CommandPalette.open,
+        { settings, commandPalette: false });
+
     registerAction('live-alt-tab', LiveAltTab.liveAltTab, { settings });
     registerAction('live-alt-tab-backward', LiveAltTab.liveAltTab,
         { settings, mutterFlags: Meta.KeyBindingFlags.IS_REVERSED });
@@ -539,7 +546,10 @@ export function setupActions(settings) {
         space.settings.set_boolean('show-position-bar', !value);
     });
 
-    registerNavigatorAction('take-window', Tiling.takeWindow);
+    registerNavigatorAction('take-window', Tiling.takeWindow, {
+        keepNavigatorOpen: true,
+        mutterFlags: Meta.KeyBindingFlags.PER_WINDOW,
+    });
 
     registerMinimapAction("switch-next", (mw, space) => space.switchLinear(1, false));
     registerMinimapAction("switch-previous", (mw, space) => space.switchLinear(-1, false));
@@ -710,6 +720,56 @@ export function setupActions(settings) {
             }
             Tiling.resizeHandler(metaWindow);
         }, Meta.KeyBindingFlags.PER_WINDOW);
+
+    CommandPalette.setCommandSource(commandPaletteCommands);
+}
+
+function commandPaletteCommands() {
+    const chords = Settings.getChordKeybindings(chordSettings);
+    return actions
+        .filter(action => action.name && action.options.commandPalette !== false)
+        .map(action => ({
+            id: action.name,
+            label: commandLabel(action),
+            shortcut: commandShortcut(action, chords),
+            activate: () => activateChordAction(action, '', true),
+        }));
+}
+
+function commandLabel(action) {
+    if (action.options.settings) {
+        return action.options.settings.settings_schema
+            .get_key(action.name)
+            .get_summary();
+    }
+    return action.name
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+}
+
+function commandShortcut(action, chords) {
+    let keystr;
+    if (action.options.settings)
+        [keystr] = action.options.settings.get_strv(action.name);
+    else
+        keystr = action.keystr;
+    if (keystr)
+        return formatShortcut(keystr);
+
+    const chord = chords.find(candidate => candidate.action === action.name);
+    if (!chord)
+        return '';
+    return `${formatShortcut(chord.prefix)}, ${formatShortcut(chord.key)}`;
+}
+
+function formatShortcut(keystr) {
+    return keystr
+        .replace(/<([^>]+)>/g, '$1+')
+        .replace(/\+$/, '')
+        .replace('Above_Tab', '`')
+        .replace('period', '.')
+        .replace('comma', ',');
 }
 
 export function idOf(mutterName) {

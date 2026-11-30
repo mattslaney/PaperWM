@@ -72,3 +72,47 @@ NOTE: please update `./config/users.css` with any new styles added here.
     border: 0; /* disable border to calm it down a bit */
     border-radius: 1px;
 }
+
+.paperwm-command-palette {
+    width: 560px;
+}
+
+.paperwm-command-palette-content {
+    spacing: 10px;
+}
+
+.paperwm-command-palette-entry {
+    padding: 12px 14px;
+    border-radius: 9px;
+    font-size: 1.1em;
+}
+
+.paperwm-command-palette-results {
+    spacing: 3px;
+}
+
+.paperwm-command-palette-result {
+    padding: 10px 12px;
+    border-radius: 7px;
+    text-align: left;
+}
+
+.paperwm-command-palette-result:selected {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.paperwm-command-palette-label {
+    font-weight: 500;
+}
+
+.paperwm-command-palette-shortcut {
+    margin-left: 18px;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.9em;
+}
+
+.paperwm-command-palette-empty {
+    padding: 18px 12px;
+    color: rgba(255, 255, 255, 0.62);
+    text-align: center;
+}

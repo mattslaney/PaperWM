@@ -25,6 +25,7 @@ const sections = {
 
 const actions = {
     windows: [
+        'open-command-palette',
         'new-window',
         'close-window',
         'switch-next',
