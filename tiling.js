@@ -4619,8 +4619,26 @@ export function focus_handler(metaWindow) {
 
     let space = spaces.spaceOfWindow(metaWindow);
 
-    // if window is on another monitor then warp pointer there
-    if (!Main.overview.visible &&
+    const eventType = Clutter.get_current_event()?.type();
+    const pointerActivated =
+        eventType === Clutter.EventType.BUTTON_PRESS ||
+        eventType === Clutter.EventType.BUTTON_RELEASE ||
+        eventType === Clutter.EventType.TOUCH_BEGIN ||
+        eventType === Clutter.EventType.TOUCH_END;
+
+    if (pointerActivated && isTiled(metaWindow)) {
+        const [gx, gy] = Utils.getPointerCoords();
+        const pointerSpace = spaces.monitors.get(Utils.monitorAtPoint(gx, gy));
+        if (pointerSpace) {
+            const [, x, y] = pointerSpace.actor.transform_stage_point(gx, gy);
+            const clickedWindow = pointerSpace.getWindowAtPoint(x, y);
+            if (clickedWindow && clickedWindow !== metaWindow) {
+                Main.activateWindow(clickedWindow);
+                return;
+            }
+        }
+    }
+    else if (!pointerActivated && !Main.overview.visible &&
         Utils.monitorAtCurrentPoint() !== space.monitor) {
         Utils.warpPointerToMonitor(space.monitor);
     }
